@@ -1,0 +1,17 @@
+# Dependencies
+/client/node_modules
+/server/node_modules
+/server/dist         # Compiled JavaScript output folder
+
+# Environment variables and secrets (CRITICAL)
+**/.env
+.env.local
+
+# Database/ORM artifacts
+/server/prisma/dev.db
+/server/prisma/migrations/*.sql  # Often included, but safer to exclude large history
+*.log
+
+# Build outputs
+/client/dist
+.DS_Store
