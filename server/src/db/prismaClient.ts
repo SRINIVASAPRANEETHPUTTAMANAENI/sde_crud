@@ -2,7 +2,7 @@
 
 import { PrismaClient } from '@prisma/client';
 
-// 1. Singleton pattern to prevent multiple Prisma Client instances in development (hot-reloading)
+// 1. Singleton pattern to prevent multiple Prisma Client instances in development
 const globalForPrisma = global as unknown as {
   prisma: PrismaClient | undefined;
 };
@@ -11,7 +11,7 @@ const globalForPrisma = global as unknown as {
 export const prisma =
   globalForPrisma.prisma ||
   new PrismaClient({
-    // Log queries/errors/warnings only in development mode for debugging
+    // Optional: Log all database queries in development for debugging
     log: process.env.NODE_ENV === 'development' ? ['query', 'error', 'warn'] : ['error'],
   });
 

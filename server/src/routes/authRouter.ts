@@ -9,6 +9,7 @@ const authRouter = Router();
 const SALT_ROUNDS = 10;
 
 // --- DANGER: ADMIN/INITIAL USER SETUP ROUTE (REMOVE IN PRODUCTION) ---
+// This is used ONLY to create the first users and set up the Admin role.
 authRouter.post('/signup', async (req: Request, res: Response) => {
   try {
     const { email, password, name, roleName } = req.body;
@@ -24,18 +25,21 @@ authRouter.post('/signup', async (req: Request, res: Response) => {
 
     // 3. Create the user
     const user = await prisma.user.create({
-      data: {
-        email,
-        password: hashedPassword,
-        name,
-        roleId: role.id,
-      },
+      data: { email, password: hashedPassword, name, roleId: role.id },
+      include: { role: true }
     });
 
-    res.status(201).json({ message: 'User created successfully', userId: user.id });
+    // 4. Generate token and log them in
+    const token = generateToken({ userId: user.id, roleName: user.role.name });
+
+    res.status(201).json({ 
+        message: 'User created successfully', 
+        token,
+        user: { id: user.id, name: user.name, role: user.role.name } 
+    });
   } catch (error) {
     console.error('Signup error:', error);
-    res.status(500).json({ error: 'Failed to create user' });
+    res.status(500).json({ error: 'Failed to create user. Email may already be in use.' });
   }
 });
 
@@ -43,24 +47,15 @@ authRouter.post('/signup', async (req: Request, res: Response) => {
 authRouter.post('/login', async (req: Request, res: Response) => {
   try {
     const { email, password } = req.body;
-
-    // 1. Find user and include their role name
     const user = await prisma.user.findUnique({
       where: { email },
       include: { role: true },
     });
 
-    if (!user) {
+    if (!user || !(await bcrypt.compare(password, user.password))) {
       return res.status(401).json({ error: 'Invalid credentials' });
     }
 
-    // 2. Compare password
-    const isPasswordValid = await bcrypt.compare(password, user.password);
-    if (!isPasswordValid) {
-      return res.status(401).json({ error: 'Invalid credentials' });
-    }
-
-    // 3. Generate token
     const token = generateToken({
       userId: user.id,
       roleName: user.role.name,
